@@ -9,9 +9,13 @@ use tinyasr::{Event, Models, Options, Session, Word};
 const THREADS: usize = 4;
 const BEAM: usize = 4;
 
+/// The language choice that lets the recognizer pick among all of the model's languages.
+pub const AUTO: &str = "auto";
+
 pub enum Cmd {
-    /// Load a model (.tzf); `system`: the user's language (BCP 47, e.g. "ru-RU"), see `pick_langs`.
-    Load { model: PathBuf, system: String },
+    /// Load a model (.tzf); `choice`: the language set in the menu, `system`: the user's language (BCP 47, e.g.
+    /// "ru-RU"), see `pick_langs`.
+    Load { model: PathBuf, choice: String, system: String },
     Start(u64),
     Audio(Vec<f32>),
     Stop,
@@ -19,6 +23,8 @@ pub enum Cmd {
 }
 
 pub enum Out {
+    /// A model is ready; `langs`: the codes of its languages.
+    Loaded { langs: Vec<String> },
     /// Live text: `stable` (full-context decode), `tail` (newest streaming guess).
     Live { id: u64, stable: String, tail: String },
     /// Also when a recording could not run (no model loaded): the main thread then just closes it.
@@ -40,25 +46,31 @@ pub fn start(vad: PathBuf, out: impl Fn(Out) + Send + 'static) -> Sender<Cmd> {
     tx
 }
 
+/// `choice` is one of the model's languages: only that one; `AUTO`: all of them, the recognizer picking per sentence.
+/// Anything else (nothing chosen, or a language of another model) goes by the system language.
 /// The model knows the system language: only that one. Its English speech still comes out in English, while a
 /// language guess costs a full pass per language and confuses neighbours (en-ru-uk: Russian heard as Ukrainian).
 /// Otherwise all of the model's languages, the recognizer picking per sentence.
-fn pick_langs(m: &Models, system: &str) -> Vec<String> {
+fn pick_langs(langs: &[String], choice: &str, system: &str) -> Vec<String> {
     let base = |c: &str| c.split(['-', '_']).next().unwrap_or(c).to_ascii_lowercase();
-    let langs = m.langs();
-    match langs.iter().find(|l| base(l) == base(system)) {
-        Some(l) => vec![l.to_string()],
-        None => langs.iter().map(|l| l.to_string()).collect(),
+    if choice == AUTO {
+        return langs.to_vec();
+    }
+    let chosen = langs.iter().find(|l| *l == choice);
+    match chosen.or_else(|| langs.iter().find(|l| base(l) == base(system))) {
+        Some(l) => vec![l.clone()],
+        None => langs.to_vec(),
     }
 }
 
-fn load(model: &PathBuf, vad: &[u8], system: &str) -> Result<(Models, Vec<String>), String> {
+fn load(model: &PathBuf, vad: &[u8], choice: &str, system: &str) -> Result<(Models, Vec<String>), String> {
     let t = Instant::now();
     let asr = Mapped::open(model)?;
     let mut m = Models::load(tinyasr::Files { asr: asr.bytes(), vad })?;
     drop(asr);
     m.set_threads(THREADS);
-    let langs = pick_langs(&m, system);
+    let all: Vec<String> = m.langs().into_iter().map(String::from).collect();
+    let langs = pick_langs(&all, choice, system);
     // Warm-up: starts the worker threads and fills the buffer pool before the first real recording.
     let mut s = new_session(&m, &langs);
     s.push(&vec![0.0; 16_000]);
@@ -129,10 +141,13 @@ fn run(vad: &[u8], rx: &Receiver<Cmd>, out: &impl Fn(Out)) {
             },
         };
         match cmd {
-            Cmd::Load { model, system } => {
+            Cmd::Load { model, choice, system } => {
                 drop(loaded.take()); // free the old model first
-                match load(&model, vad, &system) {
-                    Ok(l) => loaded = Some(l),
+                match load(&model, vad, &choice, &system) {
+                    Ok((m, langs)) => {
+                        out(Out::Loaded { langs: m.langs().into_iter().map(String::from).collect() });
+                        loaded = Some((m, langs));
+                    }
                     Err(error) => out(Out::Failed { model, error }),
                 }
             }
@@ -247,5 +262,31 @@ fn glue(a: &str, b: &str) -> String {
         (_, true) => a.to_string(),
         (true, false) => b.to_string(),
         (false, false) => format!("{a} {b}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{AUTO, pick_langs};
+
+    fn pick(choice: &str, system: &str) -> Vec<String> {
+        pick_langs(&["en".to_string(), "fa".to_string()], choice, system)
+    }
+
+    #[test]
+    fn default_follows_the_system_language() {
+        assert_eq!(pick("", "fa-IR"), ["fa"]);
+        assert_eq!(pick("", "de-DE"), ["en", "fa"]);
+    }
+
+    #[test]
+    fn a_choice_overrides_the_system_language() {
+        assert_eq!(pick("fa", "en-US"), ["fa"]);
+        assert_eq!(pick(AUTO, "en-US"), ["en", "fa"]);
+    }
+
+    #[test]
+    fn a_language_of_another_model_is_ignored() {
+        assert_eq!(pick("ru", "en-US"), ["en"]);
     }
 }

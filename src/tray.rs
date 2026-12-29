@@ -1,5 +1,5 @@
-//! Menu bar icon and its menu: the trigger key, about, downloaded models, models to download from the tinyasr repository, quit. The
-//! choices persist in NSUserDefaults.
+//! Menu bar icon and its menu: the trigger key, the language, downloaded models, models to download from the tinyasr
+//! repository, about, quit. The choices persist in NSUserDefaults.
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject};
@@ -10,6 +10,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{MainThreadMarker, NSLocale, NSString, NSURL, NSUserDefaults, ns_string};
 
+use crate::engine::AUTO;
 use crate::hotkey::Trigger;
 use crate::models::Entry;
 
@@ -24,9 +25,12 @@ pub struct Tray {
     item: Retained<NSStatusItem>,
     hint: Retained<NSMenuItem>,
     key_menu: Retained<NSMenu>,
+    lang_menu: Retained<NSMenu>,
     model_menu: Retained<NSMenu>,
     target: Retained<Target>,
     pub models: Vec<Model>,
+    /// Codes of the loaded model's languages.
+    langs: Vec<String>,
     current: Option<String>,
     downloading: Option<String>,
 }
@@ -45,6 +49,11 @@ define_class!(
         #[unsafe(method(pickKey:))]
         fn pick_key(&self, item: &NSMenuItem) {
             crate::on_pick_key(Trigger::ALL[item.tag() as usize]);
+        }
+
+        #[unsafe(method(pickLang:))]
+        fn pick_lang(&self, item: &NSMenuItem) {
+            crate::on_pick_lang(item.tag() as usize);
         }
 
         #[unsafe(method(about:))]
@@ -71,6 +80,9 @@ impl Tray {
             key_menu.addItem(&choice(mtm, t.title(), i, sel!(pickKey:), &target));
         }
         menu.addItem(&submenu(mtm, "Key", &key_menu));
+        let lang_menu = NSMenu::new(mtm);
+        lang_menu.setAutoenablesItems(false);
+        menu.addItem(&submenu(mtm, "Language", &lang_menu));
         let model_menu = NSMenu::new(mtm);
         model_menu.setAutoenablesItems(false);
         menu.addItem(&submenu(mtm, "Model", &model_menu));
@@ -88,10 +100,22 @@ impl Tray {
         item.setMenu(Some(&menu));
 
         let models = local.into_iter().map(|name| Model { name, local: true, entry: None }).collect();
-        let tray = Tray { item, hint, key_menu, model_menu, target, models, current: None, downloading: None };
+        let tray = Tray {
+            item,
+            hint,
+            key_menu,
+            lang_menu,
+            model_menu,
+            target,
+            models,
+            langs: Vec::new(),
+            current: None,
+            downloading: None,
+        };
         tray.set_recording(false);
         tray.set_trigger(trigger);
         tray.rebuild();
+        tray.rebuild_langs();
         tray
     }
 
@@ -108,6 +132,52 @@ impl Tray {
         self.hint.setTitle(&NSString::from_str(&format!("Hold {} and speak", t.name())));
         for (i, item) in self.key_menu.itemArray().iter().enumerate() {
             item.setState(if Trigger::ALL[i] == t { NSControlStateValueOn } else { NSControlStateValueOff });
+        }
+    }
+
+    /// The saved language: a code, `AUTO`, or "" for the system default.
+    pub fn saved_lang() -> String {
+        defaults().stringForKey(ns_string!("language")).map(|s| s.to_string()).unwrap_or_default()
+    }
+
+    /// Saves the choice at `i` in the language menu.
+    pub fn pick_lang(&self, i: usize) {
+        save("language", self.lang_choices().get(i).copied().unwrap_or_default());
+        self.rebuild_langs();
+    }
+
+    pub fn set_langs(&mut self, langs: Vec<String>) {
+        self.langs = langs;
+        self.rebuild_langs();
+    }
+
+    /// In menu order: the system default, all languages, then each one.
+    fn lang_choices(&self) -> Vec<&str> {
+        ["", AUTO].into_iter().chain(self.langs.iter().map(String::as_str)).collect()
+    }
+
+    fn rebuild_langs(&self) {
+        let mtm = MainThreadMarker::new().unwrap();
+        let menu = &self.lang_menu;
+        menu.removeAllItems();
+        let choices = self.lang_choices();
+        let saved = Tray::saved_lang();
+        // A language the loaded model does not have: the system default applies.
+        let current = choices.iter().position(|c| *c == saved).unwrap_or(0);
+        for (i, code) in choices.iter().enumerate() {
+            let title = match *code {
+                "" => "System Default".to_string(),
+                AUTO => "Auto-Detect".to_string(),
+                code => lang_title(code),
+            };
+            if i == 2 {
+                menu.addItem(&NSMenuItem::separatorItem(mtm));
+            }
+            let item = choice(mtm, &title, i, sel!(pickLang:), &self.target);
+            if i == current {
+                item.setState(NSControlStateValueOn);
+            }
+            menu.addItem(&item);
         }
     }
 
@@ -267,6 +337,14 @@ fn submenu(mtm: MainThreadMarker, title: &str, menu: &NSMenu) -> Retained<NSMenu
     item.setTitle(&NSString::from_str(title));
     item.setSubmenu(Some(menu));
     item
+}
+
+/// A language of a model, variants told apart: "ar-EG" -> "Arabic (ar-EG)".
+fn lang_title(code: &str) -> String {
+    match code.split_once(['-', '_']) {
+        Some((lang, _)) => format!("{} ({code})", lang_name(lang)),
+        None => lang_name(code).to_string(),
+    }
 }
 
 fn lang_name(code: &str) -> &str {

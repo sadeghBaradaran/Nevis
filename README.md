@@ -51,6 +51,7 @@ Dictation starts once the key has been held for 0.18 s with no other key pressed
 The waveform icon in the menu bar holds everything else:
 
 - **Key**: right or left ⌥ Option, right or left ⌘ Command, ⌃ Control, or Fn.
+- **Language**: the system default, auto-detect, or one of the model's languages.
 - **Model**: your downloaded models, and the ones you can still download, with their sizes.
 - **About TinyVox**: version, license and a link to this repository.
 
@@ -74,7 +75,7 @@ The waveform icon in the menu bar holds everything else:
 
 The list in the app is read live from the TinyASR repository, so new models show up without an update. Word error rates for each language are in the [TinyASR README](https://github.com/dkaraush/tinyasr#models).
 
-**How the language is chosen.** If the model knows your system language, TinyVox recognizes in that language only. It's the fastest option, and English said in between still comes out as English. Otherwise TinyVox lets TinyASR pick among the model's languages on every pass. That's slower: each extra language costs another pass, and close languages can get mixed up. That's why the system language wins when it can.
+**How the language is chosen.** If the model knows your system language, TinyVox recognizes in that language only. It's the fastest option, and English said in between still comes out as English. Otherwise TinyVox lets TinyASR pick among the model's languages on every pass. That's slower: each extra language costs another pass, and close languages can get mixed up. That's why the system language wins when it can. To dictate in another language, pick it (or **Auto-Detect**) in the **Language** menu.
 
 ## Offline and private
 
@@ -127,7 +128,7 @@ TinyASR streams a Zipformer2 transducer while you speak. It re-decodes the open 
 - **Apple Silicon only.** Intel Macs aren't supported (macOS is dropping Rosetta).
 - **Not notarized.** The first launch needs "Open Anyway" (see [Install](#install)).
 - **Paste-based.** The rare app that ignores ⌘V won't receive text.
-- **One language per dictation** when your system language is in the model; see [Models and languages](#models-and-languages).
+- **One language per dictation** when your system language is in the model, unless you choose **Auto-Detect**; see [Models and languages](#models-and-languages).
 
 ## License
 

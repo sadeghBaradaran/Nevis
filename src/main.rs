@@ -158,8 +158,20 @@ pub fn on_pick_key(t: Trigger) {
     });
 }
 
+pub fn on_pick_lang(i: usize) {
+    with_app(|a| {
+        a.cancel();
+        a.tray.pick_lang(i);
+        // The engine picks the languages when it loads a model.
+        if let Some(name) = a.model.clone() {
+            a.load(&name);
+        }
+    });
+}
+
 fn on_engine(out: Out) {
     with_app(|a| match out {
+        Out::Loaded { langs } => a.tray.set_langs(langs),
         Out::Live { id, stable, tail } if id == a.id && a.phase != Phase::Idle => hud::set_text(&stable, &tail),
         Out::Final { id, text } if id == a.id && a.phase != Phase::Idle => {
             a.close();
@@ -264,7 +276,11 @@ impl App {
     fn load(&mut self, name: &str) {
         self.model = Some(name.to_string());
         self.tray.set_model(Some(name));
-        let _ = self.engine.send(Cmd::Load { model: models::path(name), system: tray::system_lang() });
+        let _ = self.engine.send(Cmd::Load {
+            model: models::path(name),
+            choice: Tray::saved_lang(),
+            system: tray::system_lang(),
+        });
     }
 
     fn download(&mut self, e: Entry) {
