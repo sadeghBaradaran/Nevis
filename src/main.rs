@@ -1,5 +1,5 @@
 //! Nevis: hold the trigger key (right Option unless chosen otherwise), speak, let go: the text lands in the focused
-//! field. A short tap starts hands-free dictation (tap again to finish), Esc cancels.
+//! field, or sentence by sentence while speaking (see the Insert menu). A short tap starts hands-free dictation (tap again to finish), Esc cancels.
 //! Speech models come from the tinyasr repository: picked on first launch (or in the menu), downloaded once.
 
 mod alloc;
@@ -169,6 +169,11 @@ pub fn on_pick_lang(i: usize) {
     });
 }
 
+/// From the next dictation on.
+pub fn on_pick_insert(by_sentence: bool) {
+    with_app(|a| a.tray.set_by_sentence(by_sentence));
+}
+
 fn on_engine(out: Out) {
     with_app(|a| match out {
         Out::Loaded { langs } => a.tray.set_langs(langs),
@@ -180,6 +185,7 @@ fn on_engine(out: Out) {
                 paste::paste(&text);
             }
         }
+        Out::Sentence { id, text } if id == a.id && a.phase != Phase::Idle => paste::paste(&text),
         Out::Failed { model, error } => {
             eprintln!("nevis: {}: {error}", model.display());
             let _ = std::fs::remove_file(&model);
@@ -314,7 +320,7 @@ impl App {
             return;
         }
         self.id += 1;
-        let _ = self.engine.send(Cmd::Start(self.id));
+        let _ = self.engine.send(Cmd::Start { id: self.id, by_sentence: Tray::by_sentence() });
         match audio::Mic::start(self.engine.clone()) {
             Ok(mic) => {
                 self.mic = Some(mic);

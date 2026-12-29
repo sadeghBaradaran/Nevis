@@ -42,7 +42,7 @@ Nevis adds itself to your login items on first launch from Applications, so it's
 |---|---|
 | **Hold** right ⌥ Option, speak, **release** | Your words are pasted into the focused field |
 | **Tap** the key | Hands-free: keep talking, tap again to finish |
-| **Esc** while dictating | Cancel. The Esc doesn't reach the app underneath |
+| **Esc** while dictating | Cancel. The Esc doesn't reach the app underneath. Sentences already inserted stay |
 
 Dictation starts once the key has been held for 0.18 s with no other key pressed, so shortcuts like ⌥-letter or ⌘C never switch the microphone on.
 
@@ -50,6 +50,7 @@ The waveform icon in the menu bar holds everything else:
 
 - **Key**: right or left ⌥ Option, right or left ⌘ Command, ⌃ Control, or Fn.
 - **Language**: the system default, auto-detect, or one of the model's languages.
+- **Insert**: **When Finished** pastes the whole text when you let go; **Sentence by Sentence** pastes each sentence as soon as it's complete, while you keep talking.
 - **Model**: your downloaded models, and the ones you can still download, with their sizes.
 - **About Nevis**: version, license and a link to this repository.
 
@@ -125,7 +126,7 @@ TinyASR streams a Zipformer2 transducer while you speak. It re-decodes the open 
 
 - **Apple Silicon only.** Intel Macs aren't supported (macOS is dropping Rosetta).
 - **Not notarized.** The first launch needs "Open Anyway" (see [Install](#install)).
-- **Paste-based.** The rare app that ignores ⌘V won't receive text.
+- **Paste-based.** The rare app that ignores ⌘V won't receive text. With **Sentence by Sentence**, each sentence goes to the field that has the focus at that moment.
 - **One language per dictation** when your system language is in the model, unless you choose **Auto-Detect**; see [Models and languages](#models-and-languages).
 
 ## License

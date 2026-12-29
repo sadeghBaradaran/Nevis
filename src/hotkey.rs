@@ -169,6 +169,9 @@ unsafe extern "C-unwind" fn callback(
     _user: *mut c_void,
 ) -> *mut CGEvent {
     let ev = unsafe { event.as_ref() };
+    if CGEvent::integer_value_field(Some(ev), CGEventField::EventSourceUserData) == crate::paste::OURS {
+        return event.as_ptr();
+    }
     let code = CGEvent::integer_value_field(Some(ev), CGEventField::KeyboardEventKeycode);
     let mut take = false;
     let key = match ty {

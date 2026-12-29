@@ -1,5 +1,5 @@
-//! Menu bar icon and its menu: the trigger key, the language, downloaded models, models to download from the tinyasr
-//! repository, about, quit. The choices persist in NSUserDefaults.
+//! Menu bar icon and its menu: the trigger key, the language, when the text is inserted, downloaded models, models to
+//! download from the tinyasr repository, about, quit. The choices persist in NSUserDefaults.
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject};
@@ -26,6 +26,7 @@ pub struct Tray {
     hint: Retained<NSMenuItem>,
     key_menu: Retained<NSMenu>,
     lang_menu: Retained<NSMenu>,
+    insert_menu: Retained<NSMenu>,
     model_menu: Retained<NSMenu>,
     target: Retained<Target>,
     pub models: Vec<Model>,
@@ -56,6 +57,11 @@ define_class!(
             crate::on_pick_lang(item.tag() as usize);
         }
 
+        #[unsafe(method(pickInsert:))]
+        fn pick_insert(&self, item: &NSMenuItem) {
+            crate::on_pick_insert(item.tag() == 1);
+        }
+
         #[unsafe(method(about:))]
         fn about(&self, _item: &NSMenuItem) {
             about();
@@ -83,6 +89,12 @@ impl Tray {
         let lang_menu = NSMenu::new(mtm);
         lang_menu.setAutoenablesItems(false);
         menu.addItem(&submenu(mtm, "Language", &lang_menu));
+        let insert_menu = NSMenu::new(mtm);
+        insert_menu.setAutoenablesItems(false);
+        for (i, title) in ["When Finished", "Sentence by Sentence"].iter().enumerate() {
+            insert_menu.addItem(&choice(mtm, title, i, sel!(pickInsert:), &target));
+        }
+        menu.addItem(&submenu(mtm, "Insert", &insert_menu));
         let model_menu = NSMenu::new(mtm);
         model_menu.setAutoenablesItems(false);
         menu.addItem(&submenu(mtm, "Model", &model_menu));
@@ -105,6 +117,7 @@ impl Tray {
             hint,
             key_menu,
             lang_menu,
+            insert_menu,
             model_menu,
             target,
             models,
@@ -116,6 +129,7 @@ impl Tray {
         tray.set_trigger(trigger);
         tray.rebuild();
         tray.rebuild_langs();
+        tray.set_by_sentence(Tray::by_sentence());
         tray
     }
 
@@ -132,6 +146,18 @@ impl Tray {
         self.hint.setTitle(&NSString::from_str(&format!("Hold {} and speak", t.name())));
         for (i, item) in self.key_menu.itemArray().iter().enumerate() {
             item.setState(if Trigger::ALL[i] == t { NSControlStateValueOn } else { NSControlStateValueOff });
+        }
+    }
+
+    /// Text goes in sentence by sentence while the user speaks, instead of all at once at the end.
+    pub fn by_sentence() -> bool {
+        defaults().boolForKey(ns_string!("insertBySentence"))
+    }
+
+    pub fn set_by_sentence(&self, on: bool) {
+        defaults().setBool_forKey(on, ns_string!("insertBySentence"));
+        for (i, item) in self.insert_menu.itemArray().iter().enumerate() {
+            item.setState(if (i == 1) == on { NSControlStateValueOn } else { NSControlStateValueOff });
         }
     }
 

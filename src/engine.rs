@@ -16,7 +16,8 @@ pub enum Cmd {
     /// Load a model (.tzf); `choice`: the language set in the menu, `system`: the user's language (BCP 47, e.g.
     /// "ru-RU"), see `pick_langs`.
     Load { model: PathBuf, choice: String, system: String },
-    Start(u64),
+    /// `by_sentence`: each sentence goes out as soon as it is final (`Out::Sentence`).
+    Start { id: u64, by_sentence: bool },
     Audio(Vec<f32>),
     Stop,
     Cancel,
@@ -27,7 +28,10 @@ pub enum Out {
     Loaded { langs: Vec<String> },
     /// Live text: `stable` (full-context decode), `tail` (newest streaming guess).
     Live { id: u64, stable: String, tail: String },
-    /// Also when a recording could not run (no model loaded): the main thread then just closes it.
+    /// By sentence: the next final piece of the text, with the space that separates it from the one before.
+    Sentence { id: u64, text: String },
+    /// The text; by sentence, what is left of it. Also when a recording could not run (no model loaded): the main
+    /// thread then just closes it.
     Final { id: u64, text: String },
     /// A model file that does not load (e.g. a broken download).
     Failed { model: PathBuf, error: String },
@@ -151,8 +155,8 @@ fn run(vad: &[u8], rx: &Receiver<Cmd>, out: &impl Fn(Out)) {
                     Err(error) => out(Out::Failed { model, error }),
                 }
             }
-            Cmd::Start(id) => match &loaded {
-                Some((m, langs)) => next = record(m, langs, id, rx, out),
+            Cmd::Start { id, by_sentence } => match &loaded {
+                Some((m, langs)) => next = record(m, langs, id, by_sentence, rx, out),
                 None => out(Out::Final { id, text: String::new() }),
             },
             Cmd::Audio(_) | Cmd::Stop | Cmd::Cancel => {}
@@ -161,7 +165,14 @@ fn run(vad: &[u8], rx: &Receiver<Cmd>, out: &impl Fn(Out)) {
 }
 
 /// One recording. Returns a command that ended it early (the main thread cancels before sending those).
-fn record(models: &Models, langs: &[String], id: u64, rx: &Receiver<Cmd>, out: &impl Fn(Out)) -> Option<Cmd> {
+fn record(
+    models: &Models,
+    langs: &[String],
+    id: u64,
+    by_sentence: bool,
+    rx: &Receiver<Cmd>,
+    out: &impl Fn(Out),
+) -> Option<Cmd> {
     let mut s = new_session(models, langs);
     let mut text = Transcript::default();
     let mut pending: Option<Cmd> = None;
@@ -186,16 +197,19 @@ fn record(models: &Models, langs: &[String], id: u64, rx: &Receiver<Cmd>, out: &
                 if text.apply(s.push(&x)) {
                     out(Out::Live { id, stable: text.stable(), tail: text.tail.clone() });
                 }
+                if by_sentence && let Some(text) = text.take_sentence() {
+                    out(Out::Sentence { id, text });
+                }
             }
             Cmd::Stop => {
                 let t = Instant::now();
                 text.apply(s.finish());
                 eprintln!("nevis: finish {:?}", t.elapsed());
-                out(Out::Final { id, text: text.final_text() });
+                out(Out::Final { id, text: text.rest() });
                 return None;
             }
             Cmd::Cancel => return None,
-            c @ (Cmd::Start(_) | Cmd::Load { .. }) => return Some(c),
+            c @ (Cmd::Start { .. } | Cmd::Load { .. }) => return Some(c),
         }
     }
 }
@@ -203,6 +217,8 @@ fn record(models: &Models, langs: &[String], id: u64, rx: &Receiver<Cmd>, out: &
 #[derive(Default)]
 struct Transcript {
     committed: String,
+    /// How much of `committed` went out already (bytes).
+    sent: usize,
     open: String,
     tail: String,
 }
@@ -232,6 +248,18 @@ impl Transcript {
 
     fn stable(&self) -> String {
         glue(&self.committed, &self.open)
+    }
+
+    /// What was committed since the last call. Committed words never change, so it can go out while the user speaks.
+    fn take_sentence(&mut self) -> Option<String> {
+        let new = self.committed[self.sent..].to_string();
+        self.sent = self.committed.len();
+        (!new.is_empty()).then_some(new)
+    }
+
+    /// The final text after what `take_sentence` gave out.
+    fn rest(&self) -> String {
+        self.final_text().get(self.sent..).unwrap_or_default().to_string()
     }
 
     fn final_text(&self) -> String {
@@ -267,7 +295,7 @@ fn glue(a: &str, b: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{AUTO, pick_langs};
+    use super::{AUTO, Event, Transcript, Word, pick_langs};
 
     fn pick(choice: &str, system: &str) -> Vec<String> {
         pick_langs(&["en".to_string(), "fa".to_string()], choice, system)
@@ -288,5 +316,38 @@ mod tests {
     #[test]
     fn a_language_of_another_model_is_ignored() {
         assert_eq!(pick("ru", "en-US"), ["en"]);
+    }
+
+    fn commit(text: &str) -> Event {
+        let word = |w: &str| Word { text: w.into(), start: 0.0, end: 0.0, join: false };
+        Event::Commit(text.split(' ').map(word).collect())
+    }
+
+    #[test]
+    fn sentences_add_up_to_the_whole_text() {
+        let mut t = Transcript::default();
+        assert_eq!(t.take_sentence(), None);
+        t.apply(vec![commit("سلام، خوبی؟")]);
+        assert_eq!(t.take_sentence().as_deref(), Some("سلام، خوبی؟"));
+        assert_eq!(t.take_sentence(), None);
+        t.apply(vec![commit("I am fine.")]);
+        assert_eq!(t.take_sentence().as_deref(), Some(" I am fine."));
+        t.apply(vec![commit("And you...")]);
+        assert_eq!(t.rest(), " And you");
+    }
+
+    #[test]
+    fn nothing_is_left_after_the_last_sentence() {
+        let mut t = Transcript::default();
+        t.apply(vec![commit("Well...")]);
+        assert_eq!(t.take_sentence().as_deref(), Some("Well..."));
+        assert_eq!(t.rest(), "");
+    }
+
+    #[test]
+    fn without_sentences_the_rest_is_everything() {
+        let mut t = Transcript::default();
+        t.apply(vec![commit("One."), commit("Two.")]);
+        assert_eq!(t.rest(), "One. Two.");
     }
 }
