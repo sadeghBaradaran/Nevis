@@ -1,4 +1,4 @@
-//! TinyVox: hold the trigger key (right Option unless chosen otherwise), speak, let go: the text lands in the focused
+//! Nevis: hold the trigger key (right Option unless chosen otherwise), speak, let go: the text lands in the focused
 //! field. A short tap starts hands-free dictation (tap again to finish), Esc cancels.
 //! Speech models come from the tinyasr repository: picked on first launch (or in the menu), downloaded once.
 
@@ -99,14 +99,14 @@ fn main() {
     fetch_catalog();
     login::register_once();
 
-    eprintln!("tinyvox: accessibility {}", paste::ensure_accessibility());
+    eprintln!("nevis: accessibility {}", paste::ensure_accessibility());
     if hotkey::install(on_key) {
-        eprintln!("tinyvox: keyboard tap installed");
+        eprintln!("nevis: keyboard tap installed");
     } else {
         // Keeps trying until the permission is granted: no restart needed.
         let block = RcBlock::new(|t: NonNull<NSTimer>| {
             if hotkey::install(on_key) {
-                eprintln!("tinyvox: keyboard tap installed");
+                eprintln!("nevis: keyboard tap installed");
                 unsafe { t.as_ref() }.invalidate();
             }
         });
@@ -181,14 +181,14 @@ fn on_engine(out: Out) {
             }
         }
         Out::Failed { model, error } => {
-            eprintln!("tinyvox: {}: {error}", model.display());
+            eprintln!("nevis: {}: {error}", model.display());
             let _ = std::fs::remove_file(&model);
             if let Some(name) = model.file_stem().and_then(|s| s.to_str()) {
                 a.tray.set_local(name, false);
             }
             a.model = None;
             a.tray.set_model(None);
-            hud::error("The model is damaged: download it again from the TinyVox menu");
+            hud::error("The model is damaged: download it again from the Nevis menu");
         }
         _ => {}
     });
@@ -202,7 +202,7 @@ fn on_catalog(r: Result<Vec<Entry>, String>) {
     let catalog = match r {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("tinyvox: catalog: {e}");
+            eprintln!("nevis: catalog: {e}");
             // With a model there is nothing to wait for: offline is fine. Without one, keep trying.
             let (no_model, warn) = with_app(|a| {
                 let none = a.model.is_none();
@@ -235,7 +235,7 @@ fn pick_model(catalog: &[Entry]) -> Option<usize> {
     alert.setMessageText(ns_string!("Choose a speech model"));
     alert.setInformativeText(ns_string!(
         "The model downloads once from the TinyASR repository and then works offline. \
-         You can switch it later in the TinyVox menu in the menu bar."
+         You can switch it later in the Nevis menu in the menu bar."
     ));
     let popup = NSPopUpButton::initWithFrame_pullsDown(
         NSPopUpButton::alloc(mtm),
@@ -308,7 +308,7 @@ impl App {
         if self.model.is_none() {
             let msg = match &self.downloading {
                 Some(_) => "The model is still downloading",
-                None => "Choose a model in the TinyVox menu first",
+                None => "Choose a model in the Nevis menu first",
             };
             hud::error(msg);
             return;
@@ -324,7 +324,7 @@ impl App {
                 self.tray.set_recording(true);
             }
             Err(e) => {
-                eprintln!("tinyvox: {e}");
+                eprintln!("nevis: {e}");
                 let _ = self.engine.send(Cmd::Cancel);
                 hud::error(&e);
             }
@@ -389,7 +389,7 @@ fn on_downloaded(name: String, r: Result<(), String>) {
                 }
             }
             Err(e) => {
-                eprintln!("tinyvox: download {name}: {e}");
+                eprintln!("nevis: download {name}: {e}");
                 if a.phase == Phase::Idle {
                     hud::error(&e);
                 }

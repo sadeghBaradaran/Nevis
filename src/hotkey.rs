@@ -135,7 +135,7 @@ pub fn set_trigger(t: Trigger) {
     TRIGGER.set(t);
 }
 
-/// While true, Esc goes to TinyVox only.
+/// While true, Esc goes to Nevis only.
 pub fn set_dictating(on: bool) {
     DICTATING.set(on);
 }

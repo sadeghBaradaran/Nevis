@@ -17,6 +17,6 @@ pub fn register_once() {
     }
     match unsafe { SMAppService::mainAppService().registerAndReturnError() } {
         Ok(()) => defaults.setBool_forKey(true, done),
-        Err(e) => eprintln!("tinyvox: login item: {}", e.localizedDescription()),
+        Err(e) => eprintln!("nevis: login item: {}", e.localizedDescription()),
     }
 }

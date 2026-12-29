@@ -15,10 +15,10 @@ pub struct Entry {
     pub url: String,
 }
 
-/// ~/Library/Application Support/TinyVox/models, created on first use.
+/// ~/Library/Application Support/Nevis/models, created on first use.
 pub fn dir() -> PathBuf {
     let home = std::env::var_os("HOME").expect("HOME");
-    let d = PathBuf::from(home).join("Library/Application Support/TinyVox/models");
+    let d = PathBuf::from(home).join("Library/Application Support/Nevis/models");
     std::fs::create_dir_all(&d).unwrap_or_else(|e| panic!("{}: {e}", d.display()));
     d
 }

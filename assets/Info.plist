@@ -3,28 +3,28 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>app.tinyvox</string>
+	<string>io.github.sadeghbaradaran.nevis</string>
 	<key>CFBundleName</key>
-	<string>TinyVox</string>
+	<string>Nevis</string>
 	<key>CFBundleDisplayName</key>
-	<string>TinyVox</string>
+	<string>Nevis</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleExecutable</key>
-	<string>tinyvox</string>
+	<string>nevis</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.2</string>
+	<string>0.1.0</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 Eugene Surkov · GPL-3.0-or-later</string>
+	<string>© 2026 Eugene Surkov, Sadegh Baradaran · GPL-3.0-or-later</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>TinyVox listens only while you hold the dictation key and turns speech into text right on this Mac.</string>
+	<string>Nevis listens only while you hold the dictation key and turns speech into text right on this Mac.</string>
 </dict>
 </plist>

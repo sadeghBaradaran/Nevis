@@ -62,7 +62,7 @@ where
                 let _ = tx.send(Cmd::Audio(out));
             }
         },
-        |e| eprintln!("tinyvox: mic error: {e}"),
+        |e| eprintln!("nevis: mic error: {e}"),
         None,
     )
 }

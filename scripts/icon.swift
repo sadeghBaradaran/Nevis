@@ -1,5 +1,5 @@
-// Draws the app icon into assets/AppIcon.icns (and docs/icon.png for the README): a dark macOS squircle with a
-// white voice waveform.
+// Draws the app icon into assets/AppIcon.icns (and docs/icon.png for the README): a deep blue macOS
+// squircle with the letter nun (ن), the first letter of نویس, "write".
 // Run from the project root: swift scripts/icon.swift
 import AppKit
 
@@ -26,31 +26,25 @@ func draw(_ px: Int) -> Data {
 
     NSGraphicsContext.saveGraphicsState()
     shape.addClip()
-    NSGradient(colors: [NSColor(white: 0.20, alpha: 1), NSColor(white: 0.04, alpha: 1)])!.draw(in: body, angle: -90)
+    NSGradient(colors: [NSColor(srgbRed: 0.13, green: 0.33, blue: 0.62, alpha: 1),
+                        NSColor(srgbRed: 0.04, green: 0.11, blue: 0.28, alpha: 1)])!.draw(in: body, angle: -90)
     // Soft light from above, no visible edge.
     NSGradient(colors: [NSColor(white: 1, alpha: 0.09), NSColor(white: 1, alpha: 0)])!
         .draw(in: NSRect(x: body.minX, y: body.midY, width: body.width, height: body.height / 2), angle: -90)
 
-    // Waveform.
-    let heights: [CGFloat] = [0.30, 0.58, 0.82, 1.0, 0.70, 0.48, 0.26]
-    let barW: CGFloat = 46, gap: CGFloat = 36, maxH: CGFloat = 400
-    let total = CGFloat(heights.count) * barW + CGFloat(heights.count - 1) * gap
-    let glow = NSShadow()
-    glow.shadowColor = NSColor(white: 1, alpha: 0.22)
-    glow.shadowBlurRadius = 36 * s
-    glow.shadowOffset = .zero
-    for (i, k) in heights.enumerated() {
-        let h = maxH * k
-        let r = NSRect(x: (512 - total / 2 + CGFloat(i) * (barW + gap)) * s, y: (512 - h / 2) * s,
-                       width: barW * s, height: h * s)
-        let bar = NSBezierPath(roundedRect: r, xRadius: barW / 2 * s, yRadius: barW / 2 * s)
-        NSGraphicsContext.saveGraphicsState()
-        glow.set()
-        NSColor.white.setFill()
-        bar.fill()
-        NSGraphicsContext.restoreGraphicsState()
-        NSGradient(colors: [NSColor(white: 1, alpha: 1), NSColor(white: 0.86, alpha: 1)])!.draw(in: bar, angle: -90)
-    }
+    // The letter, as an outline, so it is centred on its shape and not on its line box.
+    let font = CTFontCreateWithName("GeezaPro-Bold" as CFString, 1000, nil)
+    var char: UniChar = 0x0646, glyph = CGGlyph()
+    precondition(CTFontGetGlyphsForCharacters(font, &char, &glyph, 1), "no glyph for nun")
+    let letter = CTFontCreatePathForGlyph(font, glyph, nil)!
+    let box = letter.boundingBoxOfPath
+    let k = 440 * s / max(box.width, box.height)
+    let context = NSGraphicsContext.current!.cgContext
+    context.translateBy(x: 512 * s - box.midX * k, y: 512 * s - box.midY * k)
+    context.scaleBy(x: k, y: k)
+    context.addPath(letter)
+    context.setFillColor(.white)
+    context.fillPath()
     NSGraphicsContext.restoreGraphicsState()
 
     // Hairline edge.

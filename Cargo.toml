@@ -1,11 +1,11 @@
 [package]
-name = "tinyvox"
-version = "0.1.2"
+name = "nevis"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Offline dictation for macOS: hold a key, speak, the text lands in the focused field"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/esurkov1/TinyVox"
+repository = "https://github.com/sadeghBaradaran/Nevis"
 publish = false
 
 [dependencies]

@@ -87,11 +87,11 @@ impl Tray {
         model_menu.setAutoenablesItems(false);
         menu.addItem(&submenu(mtm, "Model", &model_menu));
         menu.addItem(&NSMenuItem::separatorItem(mtm));
-        menu.addItem(&choice(mtm, "About TinyVox", 0, sel!(about:), &target));
+        menu.addItem(&choice(mtm, "About Nevis", 0, sel!(about:), &target));
         let quit = unsafe {
             NSMenuItem::initWithTitle_action_keyEquivalent(
                 NSMenuItem::alloc(mtm),
-                ns_string!("Quit TinyVox"),
+                ns_string!("Quit Nevis"),
                 Some(sel!(terminate:)),
                 ns_string!("q"),
             )
@@ -261,7 +261,7 @@ impl Tray {
     pub fn set_recording(&self, recording: bool) {
         let mtm = MainThreadMarker::new().unwrap();
         let name = if recording { "waveform.circle.fill" } else { "waveform" };
-        let img = NSImage::imageWithSystemSymbolName_accessibilityDescription(&NSString::from_str(name), Some(ns_string!("TinyVox")));
+        let img = NSImage::imageWithSystemSymbolName_accessibilityDescription(&NSString::from_str(name), Some(ns_string!("Nevis")));
         if let (Some(button), Some(img)) = (self.item.button(mtm), img) {
             img.setTemplate(true);
             button.setImage(Some(&img));
@@ -273,10 +273,11 @@ impl Tray {
 fn about() {
     let mtm = MainThreadMarker::new().unwrap();
     let alert = NSAlert::new(mtm);
-    alert.setMessageText(&NSString::from_str(&format!("TinyVox {}", env!("CARGO_PKG_VERSION"))));
+    alert.setMessageText(&NSString::from_str(&format!("Nevis {}", env!("CARGO_PKG_VERSION"))));
     alert.setInformativeText(&NSString::from_str(
         "Offline dictation for macOS: speech is recognized right on this Mac and never leaves it.\n\n\
-         © 2026 Eugene Surkov. Free software under the GNU GPL 3.0 or later, with absolutely no warranty.\n\n\
+         Based on TinyVox, © 2026 Eugene Surkov. Changes © 2026 Sadegh Baradaran. \
+         Free software under the GNU GPL 3.0 or later, with absolutely no warranty.\n\n\
          Recognition: TinyASR by dkaraush (GPL-3.0). Models trained on YODAS (ESPnet, CC BY 3.0). \
          Voice activity detection: Silero VAD (MIT).",
     ));

@@ -76,7 +76,7 @@ fn load(model: &PathBuf, vad: &[u8], choice: &str, system: &str) -> Result<(Mode
     s.push(&vec![0.0; 16_000]);
     s.finish();
     drop(s);
-    eprintln!("tinyvox: {} ({}) ready in {:?}", model.display(), langs.join(","), t.elapsed());
+    eprintln!("nevis: {} ({}) ready in {:?}", model.display(), langs.join(","), t.elapsed());
     Ok((m, langs))
 }
 
@@ -190,7 +190,7 @@ fn record(models: &Models, langs: &[String], id: u64, rx: &Receiver<Cmd>, out: &
             Cmd::Stop => {
                 let t = Instant::now();
                 text.apply(s.finish());
-                eprintln!("tinyvox: finish {:?}", t.elapsed());
+                eprintln!("nevis: finish {:?}", t.elapsed());
                 out(Out::Final { id, text: text.final_text() });
                 return None;
             }

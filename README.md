@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="TinyVox icon">
+  <img src="docs/icon.png" width="128" alt="Nevis icon">
 </p>
 
-<h1 align="center">TinyVox</h1>
+<h1 align="center">Nevis</h1>
 
 <p align="center">
   <b>Offline dictation for macOS that lives in the notch.</b><br>
@@ -12,17 +12,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/island.png" width="760" alt="The TinyVox island under the notch, showing words as they are spoken">
+  <img src="docs/island.png" width="760" alt="The Nevis island under the notch, showing words as they are spoken">
 </p>
 
-> **Need it on a server?** [**TinyVox Server**](https://github.com/esurkov1/tinyvox-server) is the same engine behind HTTP: send an audio or video file, get its text with a timestamp for every word. One Docker image, 20 languages, still fully offline.
+## Why Nevis
 
-## Why TinyVox
-
-- **Fully offline.** Download a speech model once (30–37 MB) and TinyVox never needs the internet again: on a plane, off the grid, behind a corporate firewall. There is no server to be down, slow or rate-limited.
+- **Fully offline.** Download a speech model once (30–37 MB) and Nevis never needs the internet again: on a plane, off the grid, behind a corporate firewall. There is no server to be down, slow or rate-limited.
 - **Private by design.** Because nothing goes online, your audio and text never leave your Mac. No one can read, store or train on what you say.
-- **Fast.** The model loads in about 0.2 s at launch. When you let go of the key, the final pass takes 50–100 ms, so the text is there before you look for it (Apple M2 Max).
-- **Tiny.** A 1 MB native Rust binary: no Electron, no web view, no Python. The download is a 2.8 MB disk image; the model you choose adds 30–37 MB.
+- **Fast.** The model loads in about 0.2 s at launch. When you let go of the key, the final pass takes 50–100 ms, so the text is there before you look for it (measured by the TinyVox author on an Apple M2 Max).
+- **Tiny.** A 1 MB native Rust binary: no Electron, no web view, no Python. The app is under 4 MB; the model you choose adds 30–37 MB.
 - **Works everywhere.** Chats, mail, notes, code editors, browsers: anything that accepts paste.
 - **Live feedback.** A Dynamic Island–style shape grows out of the notch and shows your words as you speak. On displays without a notch, it hangs from the top edge.
 - **20 languages.** 11 models covering English, Russian, Ukrainian, Spanish, Italian, Portuguese, French, German, Chinese, Arabic (with 11 dialects), Hindi, Urdu, Marathi, Turkish, Azerbaijani, Persian, Khmer, Indonesian, Malay and Uzbek.
@@ -31,12 +29,12 @@
 
 Requires **macOS 13 or later** on **Apple Silicon** (M1 or newer).
 
-1. Download `TinyVox.dmg` from the [latest release](https://github.com/esurkov1/TinyVox/releases/latest) and drag TinyVox into **Applications**.
-2. Open it. TinyVox isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+1. Build the app (see [Build from source](#build-from-source)) and move `dist/Nevis.app` into **Applications**.
+2. Open it.
 3. Pick a speech model in the window that appears. It downloads once and then works offline.
-4. Allow **Accessibility** (to read the dictation key and paste text) and **Microphone** (asked on your first dictation).
+4. Allow **Accessibility** (to read the dictation key and paste text; on macOS 27.3 it is **System Settings → Privacy & Security → System & App Protection Override**) and **Microphone** (asked on your first dictation).
 
-TinyVox adds itself to your login items on first launch from Applications, so it's there after every restart. You can remove it in **System Settings → General → Login Items**; it won't add itself again.
+Nevis adds itself to your login items on first launch from Applications, so it's there after every restart. You can remove it in **System Settings → General → Login Items**; it won't add itself again.
 
 ## Use
 
@@ -53,7 +51,7 @@ The waveform icon in the menu bar holds everything else:
 - **Key**: right or left ⌥ Option, right or left ⌘ Command, ⌃ Control, or Fn.
 - **Language**: the system default, auto-detect, or one of the model's languages.
 - **Model**: your downloaded models, and the ones you can still download, with their sizes.
-- **About TinyVox**: version, license and a link to this repository.
+- **About Nevis**: version, license and a link to this repository.
 
 > If you choose **Fn**, set **System Settings → Keyboard → Press 🌐 key to** → **Do Nothing**, or macOS will open the emoji picker along with every dictation.
 
@@ -75,29 +73,29 @@ The waveform icon in the menu bar holds everything else:
 
 The list in the app is read live from the TinyASR repository, so new models show up without an update. Word error rates for each language are in the [TinyASR README](https://github.com/dkaraush/tinyasr#models).
 
-**How the language is chosen.** If the model knows your system language, TinyVox recognizes in that language only. It's the fastest option, and English said in between still comes out as English. Otherwise TinyVox lets TinyASR pick among the model's languages on every pass. That's slower: each extra language costs another pass, and close languages can get mixed up. That's why the system language wins when it can. To dictate in another language, pick it (or **Auto-Detect**) in the **Language** menu.
+**How the language is chosen.** If the model knows your system language, Nevis recognizes in that language only. It's the fastest option, and English said in between still comes out as English. Otherwise Nevis lets TinyASR pick among the model's languages on every pass. That's slower: each extra language costs another pass, and close languages can get mixed up. That's why the system language wins when it can. To dictate in another language, pick it (or **Auto-Detect**) in the **Language** menu.
 
 ## Offline and private
 
-- Speech is recognized on-device by TinyASR. Once a model is downloaded, TinyVox works with Wi-Fi off. Nothing you say is stored or sent anywhere.
+- Speech is recognized on-device by TinyASR. Once a model is downloaded, Nevis works with Wi-Fi off. Nothing you say is stored or sent anywhere.
 - The microphone is on only while you dictate; macOS shows its orange indicator meanwhile.
-- Network use is limited to models. At launch TinyVox asks the GitHub API for the model list once, so the **Model** menu can offer new ones; offline, it skips this and works as usual. The model you pick is downloaded from the TinyASR repository. No analytics, no telemetry, no update checks.
-- Text is inserted through the clipboard: TinyVox puts the text there, presses ⌘V, and half a second later puts your previous clipboard back, unless you copied something new in the meantime.
+- Network use is limited to models. At launch Nevis asks the GitHub API for the model list once, so the **Model** menu can offer new ones; offline, it skips this and works as usual. The model you pick is downloaded from the TinyASR repository. No analytics, no telemetry, no update checks.
+- Text is inserted through the clipboard: Nevis puts the text there, presses ⌘V, and half a second later puts your previous clipboard back, unless you copied something new in the meantime.
 
 ## Build from source
 
 You need an Apple Silicon Mac with macOS 13+, the Xcode Command Line Tools (`xcode-select --install`) and Rust 1.88+ ([rustup](https://rustup.rs)).
 
 ```sh
-git clone https://github.com/esurkov1/TinyVox.git
-cd TinyVox
-scripts/bundle.sh       # → dist/TinyVox.app
-scripts/release.sh      # → dist/TinyVox.dmg
+git clone https://github.com/sadeghBaradaran/Nevis.git
+cd Nevis
+scripts/bundle.sh       # → dist/Nevis.app
+scripts/release.sh      # → dist/Nevis.dmg
 ```
 
 `bundle.sh` builds the release binary and assembles the app. It also downloads the Silero voice detector (2 MB) from the pinned TinyASR commit and verifies its checksum. Finally it signs the app with a local self-signed identity, which it creates once in your login keychain. macOS ties the Accessibility and microphone permissions to the signature; an ad-hoc signature would change on every build and reset them.
 
-To see logs, launch from a terminal: `open --stderr /tmp/tinyvox.log /Applications/TinyVox.app`.
+To see logs, launch from a terminal: `open --stderr /tmp/nevis.log /Applications/Nevis.app`.
 
 The app icon is drawn in code: `swift scripts/icon.swift` regenerates `assets/AppIcon.icns`.
 
@@ -108,7 +106,7 @@ key held ─▶ microphone (cpal) ─▶ mono 16 kHz ─▶ TinyASR session ─�
 key up   ─▶ final full-context pass ─▶ clipboard + ⌘V ─▶ previous clipboard restored
 ```
 
-TinyASR streams a Zipformer2 transducer while you speak. It re-decodes the open sentence with full context at pauses, and uses Silero VAD and an end-of-turn head to find sentence ends. TinyVox runs it on 4 threads at user-interactive priority, with beam search (width 4) for the full-context passes.
+TinyASR streams a Zipformer2 transducer while you speak. It re-decodes the open sentence with full context at pauses, and uses Silero VAD and an end-of-turn head to find sentence ends. Nevis runs it on 4 threads at user-interactive priority, with beam search (width 4) for the full-context passes.
 
 | File | What it does |
 |---|---|
@@ -126,19 +124,20 @@ TinyASR streams a Zipformer2 transducer while you speak. It re-decodes the open 
 ## Limitations
 
 - **Apple Silicon only.** Intel Macs aren't supported (macOS is dropping Rosetta).
-- **Not notarized.** The first launch needs "Open Anyway" (see [Install](#install)).
+- **Not notarized.** A copy downloaded from the internet needs **System Settings → Privacy & Security → Open Anyway** on first launch.
 - **Paste-based.** The rare app that ignores ⌘V won't receive text.
 - **One language per dictation** when your system language is in the model, unless you choose **Auto-Detect**; see [Models and languages](#models-and-languages).
 
 ## License
 
-TinyVox is free software under the [GNU General Public License v3.0 or later](LICENSE), because it is built on TinyASR, which uses the same license.
+Nevis is free software under the [GNU General Public License v3.0 or later](LICENSE), because it is built on TinyASR, which uses the same license.
 
-It stands on the work of others:
+## Credits
 
+Nevis stands on the work of others:
+
+- [**TinyVox**](https://github.com/esurkov1/TinyVox) by Eugene Surkov, GPL-3.0-or-later: the app this one is based on. © 2026 Eugene Surkov; changes © 2026 Sadegh Baradaran. Modified in December 2026.
 - [**TinyASR**](https://github.com/dkaraush/tinyasr) by dkaraush: the recognition engine and models, GPL-3.0-or-later.
 - [**YODAS v3**](https://huggingface.co/datasets/espnet/yodas3) by ESPnet, CC BY 3.0: the data the models were trained on. Per-source attribution is in the dataset card.
 - [**Silero VAD**](https://github.com/snakers4/silero-vad), MIT: voice activity detection, bundled in the app.
 - Rust crates, under MIT, Apache-2.0 or Zlib: [objc2](https://github.com/madsmtm/objc2) (AppKit, Core Graphics, ServiceManagement bindings), [cpal](https://github.com/RustAudio/cpal) (audio input) and [serde_json](https://github.com/serde-rs/json).
-
-Also by the same author: [**TinyVox Server**](https://github.com/esurkov1/tinyvox-server), offline speech recognition over HTTP.
