@@ -5,6 +5,8 @@ set -eu
 cd "$(dirname "$0")/.."
 
 export MACOSX_DEPLOYMENT_TARGET=13.0
+# Keep the builder's home folder out of the paths that end up in the binary.
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/build"
 cargo build --release --target aarch64-apple-darwin
 
 app=dist/Nevis.app

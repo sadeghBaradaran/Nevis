@@ -20,7 +20,7 @@
 - **Fully offline.** Download a speech model once (30–37 MB) and Nevis never needs the internet again: on a plane, off the grid, behind a corporate firewall. There is no server to be down, slow or rate-limited.
 - **Private by design.** Because nothing goes online, your audio and text never leave your Mac. No one can read, store or train on what you say.
 - **Fast.** The model loads in about 0.2 s at launch. When you let go of the key, the final pass takes 50–100 ms, so the text is there before you look for it (measured by the TinyVox author on an Apple M2 Max).
-- **Tiny.** A 1 MB native Rust binary: no Electron, no web view, no Python. The app is under 4 MB; the model you choose adds 30–37 MB.
+- **Tiny.** A 1 MB native Rust binary: no Electron, no web view, no Python. The download is a 2.8 MB disk image; the model you choose adds 30–37 MB.
 - **Works everywhere.** Chats, mail, notes, code editors, browsers: anything that accepts paste.
 - **Live feedback.** A Dynamic Island–style shape grows out of the notch and shows your words as you speak. On displays without a notch, it hangs from the top edge.
 - **20 languages.** 11 models covering English, Russian, Ukrainian, Spanish, Italian, Portuguese, French, German, Chinese, Arabic (with 11 dialects), Hindi, Urdu, Marathi, Turkish, Azerbaijani, Persian, Khmer, Indonesian, Malay and Uzbek.
@@ -29,8 +29,8 @@
 
 Requires **macOS 13 or later** on **Apple Silicon** (M1 or newer).
 
-1. Build the app (see [Build from source](#build-from-source)) and move `dist/Nevis.app` into **Applications**.
-2. Open it.
+1. Download `Nevis.dmg` from the [latest release](https://github.com/sadeghBaradaran/Nevis/releases/latest) and drag Nevis into **Applications**.
+2. Open it. Nevis isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 3. Pick a speech model in the window that appears. It downloads once and then works offline.
 4. Allow **Accessibility** (to read the dictation key and paste text; on macOS 27.3 it is **System Settings → Privacy & Security → System & App Protection Override**) and **Microphone** (asked on your first dictation).
 
@@ -124,7 +124,7 @@ TinyASR streams a Zipformer2 transducer while you speak. It re-decodes the open 
 ## Limitations
 
 - **Apple Silicon only.** Intel Macs aren't supported (macOS is dropping Rosetta).
-- **Not notarized.** A copy downloaded from the internet needs **System Settings → Privacy & Security → Open Anyway** on first launch.
+- **Not notarized.** The first launch needs "Open Anyway" (see [Install](#install)).
 - **Paste-based.** The rare app that ignores ⌘V won't receive text.
 - **One language per dictation** when your system language is in the model, unless you choose **Auto-Detect**; see [Models and languages](#models-and-languages).
 
